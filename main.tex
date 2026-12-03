@@ -31,11 +31,17 @@
 
 \subsection{Motivation}
 
-Predicting behavior of self assembling nanoparticles NPs at different experimental conditions could lend itself to informed design and application of ligand functionalized NPs in a variety of fields. Additionally, the reverse mapping (inverse design) could prove very useful as well, especially when the experimental space is vast.
+Predicting behavior of self assembling nanoparticles NPs at different experimental conditions could lend itself to informed design and application of ligand functionalized NPs in a variety of fields.
+Additionally, the reverse mapping (inverse design) could prove very useful as well, especially when the experimental space is vast.
 
 \subsection{Objective}
 
-The objective of the Digital Twin project is to formulate and train a model capable of reproducing observed experimental states (equilibrium configuration, kinetic qualities, etc) at the specified experimental parameters at which they occur. This requires mapping between the experimental space and the simulation space in some way. This has been accomplished thus far by relating experimental parameters to simulation parameters via mapping functions. Examples of experimental parameters are salt concentration, NP concentration, pH, and ligand grafting density. Examples of simulation parameters are volume fraction, screening length, and potential scaling coefficients. An example of a mapping function (1) is to map the concentration of salt in the solution to the screening parameter $\kappa$ in screened electrostatic repulsion (2):
+The objective of the Digital Twin project is to formulate and train a model capable of reproducing observed experimental states (equilibrium configuration, kinetic qualities, etc) at the specified experimental parameters at which they occur.
+This requires mapping between the experimental space and the simulation space in some way.
+This has been accomplished thus far by relating experimental parameters to simulation parameters via mapping functions.
+Examples of experimental parameters are salt concentration, NP concentration, pH, and ligand grafting density.
+Examples of simulation parameters are volume fraction, screening length, and potential scaling coefficients.
+An example of a mapping function (1) is to map the concentration of salt in the solution to the screening parameter $\kappa$ in screened electrostatic repulsion (2):
 
 \begin{equation}
     \kappa^{-1} \sim \frac{1}{\sqrt{\sum_i|z_i|C_i}} \\
@@ -45,9 +51,20 @@ The objective of the Digital Twin project is to formulate and train a model capa
     U_{ij}(h) \sim \frac{e^{-\kappa h}}{h - a_i - a_j} \\
 \end{equation}
 
-Where $z_i$ is the charge of ion $i$ in the salt, $C_i$ is the concentration of ion $i$ in the solution, $h$ is the surface-to-surface interparticle separation, $a_i, a_j$ are the radii of particles $i,j$, and $U_{ij}$ represents the screened electrostatic pairwise potential energy between particles $i,j$. \\
-
+Where $z_i$ is the charge of ion $i$ in the salt, $C_i$ is the concentration of ion $i$ in the solution, $h$ is the surface-to-surface interparticle separation, $a_i, a_j$ are the radii of particles $i,j$, and $U_{ij}$ represents the screened electrostatic pairwise potential energy between particles $i,j$.
 In order to accomplish this objective, we must acquire data for both the simulated system and the experimental system so that we can have inputs for the machine learning algorithm to learn from.
+
+\section{Theory}
+
+\subsection{Nondimensionalization}
+
+In molecular dynamics simulations, it is helpful to nondimensionalize our physical units like meters, kilograms, and seconds.
+This is helpful for many reasons, but it is mostly so that we can represent an entire class of physical systems, related by changes of reference scale.
+What this means is that we run simulations where every parameter is scaled by a reference scale, typically so that the dimensionless quantity is close to one.
+This allows floating point calculations to be numerically stable on the computer, but more importantly, it means that we can easily recover physical quantities by using our reference scales.
+Professor Sherman has written a good document on Nondimensionalization in overdamped Brownian Dynamics specifically, so you should fully understand that writeup before continuing.
+
+\subsection{Interparticle Potentials}
 
 \section{Simulation}
 
@@ -60,6 +77,8 @@ Shown below is an output figure from one job in one training iteration in the GP
 \end{figure}
 
 \subsection{Acquiring a .gsd File}
+
+\subsubsection{Writing a HOOMD-blue 2.x Python Simulation Script}
 
 An important note before beginning is that this tutorial is written with reference to HOOMD-blue 2.x, which at this point is relatively old.
 The general principles and most of the code will still be applicable, there just may be some slight difference in syntax and methodology between the old and new versions.
@@ -147,6 +166,90 @@ The width parameter in HOOMD 2.x specifies the number of equally spaced points w
 The first two arguments in the .set() method specify the pair type that the table is for. You can imagine that for a polydisperse case with 5 different types, we would have to write a nested for loop in order to .set() the potential for every pair type.
 Because our Lennard Jones potential takes more arguments than just r, rMin, and rMax, we have to pass the additional arguments with the coeff dictionary argument.
 These are typically going to be the parameters you pass to the simulation script on the command line, calculated values, and/or hyperparameters.
+
+The next step is to set the integrator, for now we will show an example for the overdamped brownian dynamics in HOOMD-blue.
+\begin{verbatim}
+    # Establish BD integrator.
+    all = hoomd.group.all()
+    md.integrate.mode_standard(dt=dt)
+    bd = md.integrate.brownian(group=all, kT=1, seed=datetime.now().microsecond)
+    bd.set_gamma('A', gamma=1.) # Sets drag coefficient for the specified type
+\end{verbatim}
+
+Now that everything has been setup and initialized; the final step is to randomize, equilibrate, set up sampling, and run the simulation.
+\begin{verbatim}
+    # Randomize as hard spheres
+    LJ.disable()
+    hoomd.run(N_rand)
+
+    # Turn on Lennard Jones potential
+    LJ.enable()
+    hoomd.run(N_eq)
+
+    # Set up sampling
+    hoomd.dump.gsd(
+        filename=fileprefix+'.gsd', period=N_imageperiod,
+        group=all, overwrite=True
+        )
+
+    # Run samping period
+    hoomd.run(N_samp+1)
+\end{verbatim}
+
+Randomizing as hard spheres means that the particles will diffuse randomly and not overlap.
+The dump.gsd() method is what actually writes the simulation data to the .gsd file while the simulation runs.
+
+\subsubsection{Queueing a Simulation Job on Klone Hyak}
+
+Hyak uses slurm to schedule jobs on the compute resources.
+Slurm jobs can be submitted by running Bash scripts on your login node.
+For doing general studies of simulations, the batch script workflow is typical.
+This means that we will create a Bash script to submit a single job (1 simulation run), and another Bash script to loop over a parameter sweep.
+The script that loops over parameters submits exactly 1 simulation per parameter combination.
+Continuing with our LJ example, the outline for a single job script is in \verb|run_LJ.sh|.
+
+The first step is to specify all of the sbatch parameters, which tell Hyak how to run the job that we want by specifying things like account, partition (which is just the group of CPUs or GPUs you want to use), and time.
+Next, we have to load modules in order to execute our python script, like miniconda (the python interpreter of choice).
+I actually don't know if you need to load the gcc, cuda, or cmake, since those should only be necessary when compiling HOOMD and any related extensions for the first time on Hyak.
+Next is to load a python environment with all of the relevant libraries that you use in the simulation script.
+And lastly we interpret our command line arguments that were passed from the batch script and pass them directly to simulation script.
+It's helpful to think about running a Bash script (by \verb|bash run_LJ.sh|) as literally just a series of commands you would type into the terminal, but executed all together and sequentially.
+You could type out every command into the terminal if you wanted to, it's just a means of reusing common command sequences.
+
+Now that we have our simulation job submitter, let's run this a bunch of times (submit a bunch of jobs) with all the different parameter combinations we want to test out!
+Refer to the example in \verb|run_batch_LJ.sh|.
+The first thing we do is specify the parameter lists for each command line argument.
+We then set up a series of nested loops that runs a simulation with every combination of parameters from the lists.
+In our example, that would yield a total of $1*2*3*2*2*3=72$ simulations!
+Now that is quite bit, the recommended strategy is generally to loop over only 2 parameters at once so that you can make a 2D grid of plots (of some simulation observable), where one parameter is varying vertically, and the other parameter is varying horizontally.
+Now, if you know that you want to make multiple grid plots with multiple variable combinations, you can of course queue all the jobs you need at once.
+You just need to make sure you're staying organized!
+One important note is that when you run \verb|bash run_batch_LJ.sh| it runs the \verb|run_LJ.sh| with the \verb|sbatch| command, which allows Hyak to interpret all of the \verb|#SBATCH| lines at the top of the script.
+If you try to run \verb|bash run_LJ.sh| from your login node, then you are running the simulation (computationally heavy) on your login node, which is disallowed since it can slow down the server for everybody else, and you will receive a warning, so be careful about where you run your software on hyak!
+
+Now that you know how to make a Python simulation script and a Bash script to queue the jobs, you should receive a .gsd file and .out file in the directory you specified.
+Yay! Now onto the analysis of our data.
+
+\subsection{Simulation analysis in OVITO}
+
+OVITO is a great tool for watching particle simulations, to gain an intuitive feel for what the system is doing, rather than relying purely on numerical measurements.
+The software also has a suite of tools for analysis, and is probably underutilized by most people including myself.
+The primary things I've used in OVITO were $G(r)$, cluster analysis, and particle shading based off of properties like radius or charge.
+If you want to query something about the configurational state of your simulation you probably can with OVITO, and you can use AI or Google to search for how.
+
+A side note about $G(r)$; since this is a topic you should be familiar with.
+$G(r)$ is the radial distribution function, which essentially describes the probability density of interparticle separation ($r$).
+For example, imagine you have a monodisperse simulation where all of your particles are bonded to exactly 1 other particle (dimers), but are otherwise diffusing around randomly, and not bonding to other dimers.
+In this case, the $G(r)$ would be 0 from $r=0$ to just before $r=2$, and then have a tall and sharp peak centered at $r=2$, followed by a relatively flat tail close to 0.
+Remember, the variable $r$ is center-center interparticle separation, and in a monodisperse simulation we set our reference length $L_0 = a$ where $a$ is our particle radius.
+
+[INSERT G(R) IMAGE]
+
+\subsection{Simulating Structure Factor}
+
+Our simulation observable of choice thus far has been the structure factor of Small Angle X-Ray Scattering (SAXS).
+This is due to complications with simulating the extinction spectrum (UV-Vis spectroscopy on the experimental side), and also the precedent set (and code written) by Hanson with his ssDNA Digital Twin.
+There are many methods for computing the structure factor, but an easy and fast method for monodisperse systems is Hanson's saxs-fft, which we'll demonstrate here.
 
 
 \section{Experiment}
