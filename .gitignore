@@ -3,5 +3,7 @@
 *.fls
 *.log
 *.synctex.gz
-example_files
+example_files/UV-Vis
+example_files/AuNP_NaCl_sim_ckpt.py
 main.pdf
+main.out
