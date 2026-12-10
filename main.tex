@@ -22,6 +22,12 @@
 \usepackage{titling}
 \setlength{\droptitle}{-0.7in}
 
+% Hyperlinks
+\usepackage{hyperref}
+
+% Tables
+\usepackage{booktabs}
+
 % Document title
 \title{Digital Twin Tutorial}
 \author{Isabelle Bowman, Anastasia Jarecki, Jamie Stenwick}
@@ -314,29 +320,28 @@ This is the example usage from the GitHub:
 
 Then just plot q vs S(q).
 \section{Experiment}
-This section describes the experimental workflow used to generate data to train the digital twin simulation.
-It covers selecting a system, synthesizing AuNPs, designing experiments to observe aggregation induced by electrostatic screening, automating the workflow for higher throughput, as well as collecting and interpreting the characterization data obtained primarily through UV-Vis and SAXS.
+This section describes the experimental workflow used to generate data to train the digital twin simulation. It covers selecting a system, 
+synthesizing AuNPs, designing experimentsto observe aggregation induced by electrostatic screening, automating the workflow for higher
+throughput, as well as collecting and interpreting the characterization data obtained primarily through UV-Vis and SAXS.
 
 \subsection{Motivation and Theory}
 
 \subsubsection{Project Motivation:}
-Colloidal aggregation is at the foundation of many nano-product functions, such as sensors and nanomedicines.
-Nanoparticle aggregation determines how a nanomaterial performs.
-For sensors, aggregation can impact the electronic and optical properties of the nanosensor.
-For nanomedicines, in many cases aggregation changes the functionality and can result in undesirable results.
-Being able to control the nanoparticle stability can directly affect the efficacy and safety of these nanomedicines.
-Predicting how and at what rate nanoparticles will aggregate is expensive and exploring these systems manually is time intensive.
-A digital twin simulation could predict how a system will respond to new conditions.
-This ability can help guide research and provide an idea of what experiments will be the most informative.
-When functional, this digital twin can serve as a tool for researchers, reducing time, cost, and material use.
+Colloidal aggregation is at the foundation of many nano-product functions, such as sensors and nanomedicines. Nanoparticle aggregation determines
+how a nanomaterial performs. For sensors, aggregation can impact the electronic and optical properties of the nanosensor. For nanomedicines, in
+many cases aggregation changes the functionality and can result in undesirable results. Being able to control the nanoparticle stability can directly
+affect the efficacy and safety of these nanomedicines. Predicting how and at what rate nanoparticles will aggregate is expensive and exploring these
+systems manually is time intensive. A digital twin simulation could predict how a system will respond to new conditions. This ability can help guide
+research and provide an idea of what experiments will be the most informative. When functional, this digital twin can serve as a tool for researchers,
+reducing time, cost, and material use.
 
 \subsubsection{System Selection:}
-The overarching goal of this experiment is to be able to simulate colloidal aggregation.
-The simulation uses the data collected through experiments to train.
-For our project it was important to select an optically active system so we could utilize UV-Vis data collection to better understand our system and for training the digital twin model.
-AuNPs were chosen because they exhibit optical properties. This is a result of localized surface plasmons (LSPR), a result of conduction electrons oscillating when hit by light.
-When AuNPs come together or aggregate their plasmons interact, shifting the absorption to longer wavelengths of light.
-The aggregation of AuNPs can be induced in two separate ways, electrostatic screening and depletion attraction from non-adsorbing polymers.
+The overarching goal of this experiment is to be able to simulate colloidal aggregation. The simulation uses the data collected through experiments
+to train. For our project it was important to select an optically active system so we could utilize UV-Vis data collection to better understand our
+system and for training the digital twin model. AuNPs were chosen because they exhibit optical properties. This is a result of localized surface plasmons
+(LSPR), a result of conduction electrons oscillating when hit by light. When AuNPs come together or aggregate their plasmons interact, shifting the
+absorption to longer wavelengths of light. The aggregation of AuNPs can be induced in two separate ways, electrostatic screening and depletion attraction
+from non-adsorbing polymers.
 
 \begin{figure}[H]
     \centering
@@ -344,22 +349,21 @@ The aggregation of AuNPs can be induced in two separate ways, electrostatic scre
     \caption{LSPR in Gold Nanooparticles}
 \end{figure}
 
-To build the foundation of this project, a simple NaCl-AuNP system which exhibits electrostatic repulsion was selected.
-The AuNPs have a negative surface charge, this brings in positive counterions around the particles.
-This is called the electrical double layer, it is what makes the AuNPs repel each other.
-When you introduce salt, the NaCl compresses the electrical double layer and allows the AuNPs to aggregate.
-The aggregation rate is dependent on salt concentration, gold concentration, and time.
-To easily control the aggregation rate we adjusted the concentration of salt at a constant gold concentration.
+To build the foundation of this project, a simple NaCl-AuNP system which exhibits electrostatic repulsion was selected. The AuNPs have a negative
+surface charge, this brings in positive counterions around the particles. This is called the electrical double layer, it is what makes the AuNPs
+repel each other. When you introduce salt, the NaCl compresses the electrical double layer and allows the AuNPs to aggregate. The aggregation rate
+is dependent on salt concentration, gold concentration, and time. To easily control the aggregation rate we adjusted the concentration of salt at
+a constant gold concentration.
 
 \subsubsection{Future System Selection Considerations:}
 This AuNP system served as a good foundation for the project, but we were ultimately limited by how much valuable information it could provide.
-The aggregation for our system was effectively only controlled by one variable, the salt concentration.
-The simulation as a result had only a few degrees of freedom to learn from. Our system also transitions from a non aggregated state to fully aggregated state in a limited period of time which was difficult to meaningfully capture.
-We recommend that for future work, a more informative system is selected.
-For example, depletion induced aggregation introduces additional tunable parameters, including the polymer type, concentration, polymer to NP size ratio.
-Useful material for system considerations listed in the Appendix [1] [2] [3].
-Selecting a system where you can utilize responses to temperature control or pH would also give the simulation richer data to train on.
-The automation and characterization workflow that will be described in this tutorial should easily transfer over to the newly selected system. An illustration of depletion vs electrostatic aggregation can be seen in (Fig. 3).
+The aggregation for our system was effectively only controlled by one variable, the salt concentration. The simulation as a result had only a few
+degrees of freedom to learn from. Our system also transitions from a non aggregated state to fully aggregated state in a limited period of time
+which was difficult to meaningfully capture. We recommend that for future work, a more informative system is selected. For example, depletion
+induced aggregation introduces additional tunable parameters, including the polymer type, concentration, polymer to NP size ratio. Useful material
+for system considerations listed in the Appendix [1] [2] [3]. Selecting a system where you can utilize responses to temperature control or pH would
+also give the simulation richer data to train on. The automation and characterization workflow that will be described in this tutorial should easily
+transfer over to the newly selected system. An illustration of depletion vs electrostatic aggregation can be seen in (Fig. 3).
 
 \begin{figure}[H]
     \centering
@@ -371,18 +375,18 @@ The automation and characterization workflow that will be described in this tuto
 
 \subsubsection{Experimental Setup}
 
-To begin experimentation we synthesized nanoparticles through the Turkevick Method.
-This produces citrate-stabilized gold nanoparticles in water.
-The nanoparticles produced through this method often exhibit low polydispersity and a diameter of 10-20nm.
-Low poly dispersity is important to this experimental setup as it means all the particles are nearly the same size.
-This makes the results easier to interpret and allows the simulation to make assumptions around the interactions.
-Monodispersed AuNPs exhibit more predictable aggregation behavior and simplify the models used.
-The surface of the NPs are capped with citrate, this is what gives the particle a negative surface charge, this creates the electric double layer and allows the AuNPs to be stabilized in water.
-The particle's size and polydispersity were identified by fitting the SAXS data to a polydisperse sphere factor. 
+To begin experimentation we synthesized nanoparticles through the Turkevick Method. This produces citrate-stabilized gold nanoparticles in water.
+The nanoparticles produced through this method often exhibit low polydispersity and a diameter of 10-20nm. Low poly dispersity is important to this
+experimental setup as it means all the particles are nearly the same size. This makes the results easier to interpret and allows the simulation to
+make assumptions around the interactions. Monodispersed AuNPs exhibit more predictable aggregation behavior and simplify the models used. The
+surface of the NPs are capped with citrate, this is what gives the particle a negative surface charge, this creates the electric double layer and
+allows the AuNPs to be stabilized in water. The particle's size and polydispersity were identified by fitting the SAXS data to a polydisperse sphere
+factor. 
 
-AuNPs exhibit a deep red color because they absorb light around 520nm.
-As they aggregate and combine, the absorption shifts to longer wavelengths.
-As the absorbed wavelength of light increases, the transmitted wavelength of light that we can see also shifts from red to purple/blue and eventually colorless. (Fig. 4)
+AuNPs exhibit a deep red color because they absorb light around 520nm.  As they aggregate and combine, the absorption shifts to longer wavelengths.
+As the absorbed wavelength of light increases, the transmitted wavelength of light that we can see also shifts from red to purple/blue and eventually
+colorless (Fig. 4).
+
 
 \begin{figure}[H]
     \centering
@@ -390,19 +394,221 @@ As the absorbed wavelength of light increases, the transmitted wavelength of lig
     \caption{AuNP optical properties changing with increasing concentration}
 \end{figure}
 
-We used the optical properties of AuNPs to determine a range of salt concentrations to study.
-By making a series of salt concentrations and AuNP solutions and leaving them to aggregate over a few days we were able to determine which of the salt concentrations had aggregated based on the color of the sample.
-We found that at too low of a NaCl concentration (<24mM) the AuNPs remained dispersed and never aggregated.
-At too high of a NaCl concentration (>40mM) the AuNPs aggregated near instantaneously, and created large floculations.
-This allowed us to establish a range of NaCl concentrations to study. 
+We used the optical properties of AuNP’s to determine a range of salt concentrations to study. By making a series of salt concentrations and AuNP
+solutions and leaving them to aggregate over a few days we were able to determine which of the salt concentrations had aggregated based on the color
+of the sample. We found that at too low of a NaCl concentration (<24mM) the AuNPs remained dispersed and never aggregated. At too high of a NaCl
+concentration (>40mM) the AuNPs aggregated near instantaneously, and created large floculations. This allowed us to establish a range of NaCl
+concentrations to study.
 
-We initially investigated hand made solutions.
-To do this you can create a concentration series.
-We designed the experiments so that we would hold the AuNP concentration constant.
-This means that for each solution in the concentration series the volume of AuNP stock solution would be the same.
-For reference, our AuNP stock solution had a concentration of 1E-09 M.
-The remainder of the volume would be a mixture of water and salt.
-To vary the concentration of salt, we would make a NaCl stock solution (NaCl \& water), and then adjust the amount of water added to get the desired concentration. 
+We initially investigated hand made solutions. To do this you can create a concentration series. We designed the experiments so that we would hold
+the AuNP concentration constant. This means that for each solution in the concentration series the volume of AuNP stock solution would be the same.
+For reference our AuNP stock solution had a concentration of 1E-09 M. The remainder of the volume would be a mixture of water and salt. To vary the
+concentration of salt, we would make a NaCl stock solution (NaCl & water), and then adjust the amount of water added to get the desired concentration.
+
+\begin{table}[h!]
+\centering
+\caption{Sample NaCl Concentration Series.}
+\label{tab:nacl_series}
+\begin{tabular}{ccccccc}
+\toprule
+Sample & AuNP($\mu$L) & NaCl 0.2M ($\mu$L) & DI Water ($\mu$L) & $C_{\mathrm{AuNP}}$ & $C_{\mathrm{NaCL}}$ & $V_{\mathrm{total}}$ ($\mu$L) \\
+\midrule
+1 & 800 & 125.00 & 75.00 & $8.00 \times 10^{-10}$ & 25 & 1000 \\
+2 & 800 & 145.00 & 55.00 & $8.00 \times 10^{-10}$ & 29 & 1000 \\
+3 & 800 & 155.00 & 45.00 & $8.00 \times 10^{-10}$ & 31 & 1000 \\
+4 & 800 & 115.00 & 85.00 & $8.00 \times 10^{-10}$ & 23 & 1000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With a micro pipette we pipetted the water and salt first for all samples, and then added the AuNPs last. Adding in the colloidal solution last
+allows you to identify a consistent ‘time zero’ for all the samples you are measuring. This is important because if you are trying to compare the
+time of aggregation for two solutions you should be comparing them at equal states. To phrase differently, you cannot compare the instantaneous
+aggregation state of two samples unless they introduced the AuNPs the same time, or you scale the data collection appropriately. As previously
+stated, this system evolves quickly, and being able to produce meaningful results with respect to time became one of the larger challenges of this
+project. Initially we would take UV-vis data at an arbitrary time after creating the samples. We then plotted all the absorbance spectra for all
+salt concentrations together. This was limited as because it assumes that the AuNP’s were added to every sample at the same moment and that each
+spectrum was recorded instantaneously. For better experimental design, we focused on analyzing each salt concentration as its own data set. This
+looked like taking UV-vis measurements in one hour intervals for 12 hours. We would then compare the time-resolved measurements over an extended
+period. This allowed us to viualize how each salt concentration aggregated over time. An example of this can be seen below:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{27mMTimeEvolutionUVVis.png}
+    \caption{Time resolved absorbance spectra for 27 mM NaCl concentration}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{29mMTimeEvolutionUVVis.png}
+    \caption{Time resolved absorbance spectra for 29 mM NaCl concentration}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{31mMTimeEvolutionUVVis.png}
+    \caption{Time resolved absorbance spectra for 31 mM NaCl concentration}
+\end{figure}
+
+Making the solutions by hand proved to be laborious as a result of having to manually change the micro-pipette setting for each concentration of
+salt. It is also more difficult to control and keep track of a valid ‘time zero’ for your solutions. This led us to adopt high-throughpt automation
+for sample preparation.
+
+\subsection{Automation (Opentron)}
+
+\subsubsection{Motivation for Automation}
+
+Preparing a concentration series by hand becomes tedious and error-prone as you scale up the number of sampes or test multiple conditions. Manually
+adjusting micropipette volumes for every salt concentration slows down sample preparation, and pipetting across dozens of wells makes it harder to
+maintain a consistent time zero when introducing the AuNP solution. Automating sample preparation on an Opentrons OT-2 solves multiple problems: it
+executes repeatable volume transfers, reduces manual pipetting fatigue, and allows you to dispense the colloidal AuNP solution in a controlled
+sequence across the plate.
+
+\subsubsection{Deck Configuration}
+This section will be based around this \href{https://github.com/JamieStenwick/Digital_Twin_Tutorial/blob/main/OpentronExampleProtocol.py}{example Python protocol}.
+Before writing or running the protocol, check the physical layout of the OT-2 deck so each slot and container matches your script. In the deck diagram
+below, the active containers occupy the top and upper-middle deck slots alongside the built-in trash chute:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{OpentronsDeckConfig.png}
+    \caption{Deck configuration for sample OT-2 protocol.}
+\end{figure}
+
+\begin{itemize}
+    \item \textbf{Slot 11:} 300~$\mu$L tip rack (\texttt{opentrons\_96\_tiprack\_300ul})
+    \item \textbf{Slot 10:} 20~$\mu$L tip rack (\texttt{opentrons\_96\_tiprack\_20ul})
+    \item \textbf{Slot 9:} 12-well reservoir (\texttt{20mlscintillation\_12\_wellplate\_18000ul}), with stock solutions assigned by well: \texttt{A1} (\texttt{wells()[0]}) for AuNP stock solution, \texttt{B1} (\texttt{wells()[1]}) for NaCl stock solution, \texttt{C1} (\texttt{wells()[2]}) for PEG3k stock solution (optional / future depletion experiments), and \texttt{D1} (\texttt{wells()[3]}) for DI water
+
+\subsubsection{Python Protocol Structure}
+
+An Opentrons Python protocol is organized around a \texttt{metadata} dictionary, a \texttt{requirements} dictionary specifying the robot and API version, optional
+helper functions for reusable liquid-handling logic, and a \texttt{run()} entry point where the deck is set up and executed.
+
+\begin{verbatim}
+from opentrons import protocol_api
+import numpy as np
+
+metadata = {
+    "protocolName": "AuNP with NaCl",
+    "description": """This protocol is for running an experiment on the
+                    aggregation behavior of AuNP in the presence of
+                    electrostatic screening from NaCl.""",
+    "author": "Jamie Stenwick, Anastasia Jarecki, Isabelle Bowman",
+}
+
+requirements = {"robotType": "OT-2", "apiLevel": "2.24"}
+
+def run(protocol: protocol_api.ProtocolContext):
+    # 1. Define volume arrays (2D NumPy arrays)
+    # 2. Load tip racks, reservoir, destination plate, and pipettes
+    # 3. Dispense components in order (water -> salt -> AuNPs last)
+
+\end{verbatim}
+
+\subsubsection{Loading Labware and Pipettes}
+
+Inside \texttt{run()}, you load tip racks and containers by their API load name and deck slot number, then attach your single-channel pipettes
+(\texttt{p300\_single\_gen2} and \texttt{p20\_single\_gen2}) to the \texttt{"right"} and \texttt{"left"} mounts along with their corresponding tip
+racks.
+
+\begin{verbatim}
+# Loading Containers into Deck Slots
+tips_300 = protocol.load_labware("opentrons_96_tiprack_300ul", 11)
+tips_20 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
+reservoir = protocol.load_labware("20mlscintillation_12_wellplate_18000ul", 9)
+plate = protocol.load_labware("nest_96_wellplate_200ul_flat", 8)
+
+# Loading pipettes
+pipette_300 = protocol.load_instrument(
+    "p300_single_gen2", "right", tip_racks=[tips_300]
+)
+pipette_20 = protocol.load_instrument(
+    "p20_single_gen2", "left", tip_racks=[tips_20]
+)
+\end{verbatim}
+
+\noindent\textbf{Custom labware stipulation (loading \& portability):} Although the script includes a commented-out block to load
+\texttt{20mlscintillation\_12\_wellplate\_18000ul.json} via \texttt{load\_labware\_from\_definition()}, the active protocol loads the reservoir
+directly by name using \texttt{load\_labware("20mlscintillation\_12\_wellplate\_18000ul", 9)}. This works when the labware definition is already
+installed in the Opentrons app/robot's custom labware library, subject to three conditions:
+
+\begin{itemize}
+    \item \textbf{Environment dependence:} Passing a labware string name directly to \texttt{load\_labware()} assumes that exact custom definition is already saved in the target Opentrons environment; running on a fresh computer, simulation setup, or different OT-2 without it installed will fail to load the labware.
+    \item \textbf{Portability via JSON:} Keeping \texttt{load\_labware\_from\_definition()} with a local \texttt{.json} file (resolved via \texttt{Path(\_\_file\_\_).resolve().parent}) makes the protocol self-contained, provided the \texttt{.json} file is bundled or placed alongside the protocol script when uploaded or simulated.
+    \item \textbf{Geometry and offset verification:} Whenever using a custom labware definition, whether loaded from a local JSON file or from a saved library entry, verify well depths, z-offsets (such as \texttt{source.bottom(12)}), and tip/well clearances before running liquids so pipettes do not crash or aspirate air.
+\end{itemize}
+
+\begin{verbatim}
+from pathlib import Path
+import json
+
+labware_path = (
+    Path(__file__).resolve().parent / "20mlscintillation_12_wellplate_18000ul.json"
+)
+with labware_path.open("r") as f:
+    labware_def = json.load(f)
+
+reservoir = protocol.load_labware_from_definition(labware_def, location="9")
+\end{verbatim}
+
+\subsubsection{Designing the Concentration Series & Liquid Transfers}
+
+
+
+\subsection{Characterization Techniques}
+
+\subsubsection{UV-Vis Spectroscopy}
+
+As mentioned previously, a bulk of our initial data collection was with UV-Vis. This allowed us to identify aggregation ranges for various salt
+concentrations. UV-Vis shines light with a range of wavelengths through a sample and measures how much of the incident light reaches the detector.
+You start with running UV-Vis on water or a background that you can later subtract from your sample measurement to get the absorbance. The
+absorbance is plotted against wavelength. Ideally, with an aggregating system, the absorbance peak should decrease and broaden as the solution
+aggregates. The decay of the peak tracks the loss of the isolated AuNPs, or in other words the rate in which the particles come together or
+aggregate. 
+
+For the future system, when using UV-vis to measure an absorbance spectra for an  aggregating colloidal system the effect of sedimentation should
+be taken into account. When the NPs sediment (the large aggregates sink to the bottom) large aggregates are removed from the light path. This causes
+absorbance to fall across the entire spectrum. This means the measurements collected are only representing the suspended particles. For our
+simulation, we had large aggregates form after a few hours in NaCl solutions with concentration greater than 35 mM, producing UV-Vis data that
+was no longer comparable to the simulation.  To limit this, future measurements could focus on early time points before large aggregates form, or
+utilizing the UV-Vis mixing ability. One drawback of mixing is it can change the natural aggregation kinetics, which would need to potentially be
+captured in the simulation. When selecting a new system, a good consideration would be choosing a system with slower aggregating conditions so that
+the aggregated clusters can remain suspended long enough to be meaningfully measured by UV-Vis. You could also make changes to your system that would
+in theory slow sedimentation such as using a denser solution to slow the sedimentation. However in doing so you would need to account for how this
+would affect the simulation parameters, such as dielectric constant, debye length, and Van der Waals attractions. 
+
+\subsubsection{Small Angle X-Ray Scattering (SAXS)}
+For this project we also utilized SAXS as a data characterization tool. Small-angle X-ray scattering (SAXS) shines X-rays through a sample and
+records how much of the beam is deflected by small angle. The detector gives an intensity value, I, as a function of q, the scattering vector.
+Large clusters are probed by small q values, and individual particles are probed by large q. By nature, X-rays scatter from electron-dense material.
+For AuNPs SAXS primarily sees the gold cores. For our experiments we utilized different angle x-ray scattering (small, medium, and wide) these
+cover different q-ranges and give you more accurate data.
+
+We use SAXS because it can tell you if aggregation is happening through an optical signal. SAXS can directly measure the structure of your particles.
+It can tell you the particle size, uniformity (or monodispersity), and the structure of your clusters. The slope produced is a reflection of
+cluster structure when particles aggregate. From the SAXS data a structure factor can be extracted. The structure factor describes the arrangement
+of the particles and how they cluster. This information is what was used to initially train the simulation. This data is useful for the simulation
+as a simulated scattering curve can be extracted and compared to the one SAXS measured. Aggregation can be seen in the I vs q plot. When particles
+come together the intensity rises at low q, and the slope gets steeper in the mid to low q region. This is because clusters scatter stronger at
+length scales that matter for the cluster size. An example of SAXS data we collected can be seen in Fig. 6. In this figure you can easily observe
+aggregation at the highest salt concentration (red 35 mM). At low q (the left side) we see a steep rise at low q which means there are larger objects
+in the sample. Compared to AuNP stock solution and lower salt concentrations where at low q the curve is flat meaning the particles are small. In
+the mid q region, at 35mM, there is a much steeper slope, this is a result of aggregates in the solution. You can also see that for 24mM and 30mM
+there is also a slightly steeper slope compared to the AuNP solution.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{SaltConcSAXS.png}
+    \caption{SAXS data comparison for various salt concentrations.}
+\end{figure}
+
+For our experiential design SAXS had several drawbacks. Longer exposure or measurement time improves accuracy by reducing noise. This was problematic
+for our system as it assumes the sample is in the same state throughout the measurements. Our system evolves and changes quickly, it was difficult
+for us to identify a pseudo steady state where we could guarantee the data collected was a correct representation of our sample. If the sample is going
+from not dispersed to completely dispersed in the sample time the measured intensity will be a blend of all of those states. Here, accounting for time
+was very important when comparing different concentrations to each other. For future system selection, a system that could reach a steady state of
+aggregation would be more meaningfully measured by SAXS.
 
 \section{Optimization / Training}
 
@@ -445,5 +651,13 @@ Once this is done, you need to specify which parameters you want to vary, specif
 You should only need to create 1 master python file \verb|optimization.py| specifying all this, and then 1 sbatch file \verb|run_optimization.sh| that you launch, and the framework will take care of the rest, automatically queuing jobs for your chosen type of analysis.
 
 The end result is a set of mapping coefficients that may or may not constitute a digital twin.
+
+\clearpage
+\section{\centering Appendix}
+
+\begin{enumerate}[label={[\arabic*]}]
+    \item Larson-Smith, K., & Pozzo, D. C. (2011). Scalable synthesis of self-assembling nanoparticle      clusters based on controlled steric interactions. Soft Matter, 7, 5339.
+    \item Wang, X., Zhao, Z., Ou, D., Tu, B., Cui, D., Wei, X., & Cheng, M. (2016). Size-controlled synthesis of silver nanoparticles from silver mirror reaction in toluene. Micro & Nano Letters, 11(8), 454-456. https://doi.org/10.1049/mnl.2016.0099
+    \item Zámbó, D.; Radnóczi, G. Z.; Deák, Aggregation kinetics and cluster structure of amino-PEG covered gold nanoparticles. A. Langmuir 2015, 31, 2662-2668.
 
 \end{document}
