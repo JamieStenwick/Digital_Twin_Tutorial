@@ -5,8 +5,8 @@
 #SBATCH --mail-user=your_netID@uw.edu
 
 #SBATCH -J Lennard_Jones
-#SBATCH -A zeelab
-#SBATCH -p gpu-a40
+#SBATCH -A your_account
+#SBATCH -p your_partition
 #SBATCH -G 1
 #SBATCH --mem=64G
 #SBATCH -t 10:00:00
