@@ -83,15 +83,30 @@ Professor Sherman has written a good document on Nondimensionalization in overda
 For the citrate-functionalized AuNP system, we currently utilize a total of 3 interparticle potentials to model the physics of the NPs.
 Remember, there is no such thing as a perfect physics model, and this choice is by no means absolutely correct.
 It's just the balance of simplicity and accuracy that we settled on for the time being.
+The Hard Sphere repulsion, VdW attraction, and Electrostatically Screened repulsion are as follows in order:
+\begin{equation}
+    U_{HS} = \frac{(a_1 + a_2 - r)^2}{4\Delta t}
+\end{equation}
+
+\begin{equation}
+    U_{VdW} = \frac{-A}{3}(\frac{a_1 a_2}{r^2 - (a_1 + a_2)^2} + \frac{a_1 a_2}{r^2 - (a_1 - a_2)^2} + \frac{1}{2}\ln(\frac{r^2 - (a_1 + a_2)^2}{r^2 - (a_1 - a_2)^2}))
+\end{equation}
+
+\begin{equation}
+    U_{es} = \frac{Q_1^{\infty}Q_2^{\infty}}{4\pi \epsilon_0 \epsilon (1 + \kappa a_1)(1 + \kappa a_2)} \frac{\exp(-\kappa (r - a_1 - a_2))}{r}
+\end{equation}
+Where $Q_i^{\infty} = 4\phi_i^{\infty}\pi\epsilon_0\epsilon a_i(1 + \kappa a_i)$ for low surface potential $\phi_i$, and we currently approximate the surface potential as the zeta potential $\zeta$.
+Review from which potential forms were referenced (Bishop et. al) cited in [4].
 
 For AuNPs, we use DLVO theory as our model.
 In summary, there are two competing interactions.
 The first is an attractive Van der Waals (VdW) force which comes from the same VdW forces you learn in CHEM101, which is attractions between induced dipoles.
-The second is a repulsive force arising from osmotic pressure formed between the electric double layers of particles (which is entropically driven).
+The second is a repulsive force arising from osmotic pressure formed between the electric double layers of particles and electrostatic repulsions.
 Basically, the AuNPs have a negative surface charge from the citrate \textrightarrow
 this surface attracts the Na+ ions from the water in a tight layer \textrightarrow
 this tight layer attracts ions in a second layer (this is why it's called the electric double layer) \textrightarrow
-this second layer is less tight, and when 2 particles approach each other, it's entropically favorable to separate to prevent the ions in the second layer from mixing together so closely
+this second layer is less tight, and when 2 particles approach each other, it's entropically favorable to separate to prevent the ions in the second layer from mixing together so closely.
+There is also an electrostatic repulsion experienced.
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.5\textwidth]{simulation_images/dlvo_curve.png}
@@ -118,7 +133,8 @@ Shown below is an output figure from one job in one training iteration in the GP
 
 An important note before beginning is that this tutorial is written with reference to HOOMD-blue 2.x, which at this point is relatively old.
 The general principles and most of the code will still be applicable, there just may be some slight difference in syntax and methodology between the old and new versions.
-The primary source of data from running simulations is .gsd files.
+The primary source of data from running simulations is .gsd files. 
+The example provided is \verb|example_files/AuNP_NaCl_sim_ckpt.py|, all the concepts covered apply to that script, but it also has the ability to resume if the job has been cancelled.
 These are the outputs obtained from the dump.gsd command in HOOMD-blue simulations, they store all sorts of data about the particles like positions, momenta, radii, charge, and so on.
 For our analysis, we will mainly be using the positional data.
 
@@ -290,6 +306,7 @@ This image is not representing the aformentioned dimer case, but from the image 
 
 \subsection{Simulating Structure Factor}
 
+The example for this section is in \verb|example_files/plot_scattering.py|.
 Our simulation observable of choice thus far has been the structure factor of Small Angle X-Ray Scattering (SAXS).
 This is due to complications with simulating the extinction spectrum (UV-Vis spectroscopy on the experimental side), and also the precedent set (and code written) by Hanson with his ssDNA Digital Twin.
 There are many methods for computing the structure factor, but an easy and fast method for monodisperse systems is Hanson's saxs-fft \url{https://github.com/hansoncjc/saxs-fft}.
@@ -437,19 +454,19 @@ period. This allowed us to viualize how each salt concentration aggregated over 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{27mMTimeEvolutionUVVis.png}
+    \includegraphics[width=0.75\textwidth]{experiment_images/27mMTimeEvolutionUVVis.png}
     \caption{Time resolved absorbance spectra for 27 mM NaCl concentration}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{29mMTimeEvolutionUVVis.png}
+    \includegraphics[width=0.75\textwidth]{experiment_images/29mMTimeEvolutionUVVis.png}
     \caption{Time resolved absorbance spectra for 29 mM NaCl concentration}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{31mMTimeEvolutionUVVis.png}
+    \includegraphics[width=0.75\textwidth]{experiment_images/31mMTimeEvolutionUVVis.png}
     \caption{Time resolved absorbance spectra for 31 mM NaCl concentration}
 \end{figure}
 
@@ -474,7 +491,7 @@ below, the active containers occupy the top and upper-middle deck slots alongsid
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{OpentronsDeckConfig.png}
+    \includegraphics[width=0.75\textwidth]{experiment_images/OpentronsDeckConfig.png}
     \caption{Deck configuration for sample OT-2 protocol.}
 \end{figure}
 
@@ -699,9 +716,13 @@ The conditions are salt concentration, and the states are the structure factors 
 As stated previously, we are using mapping functions to relate simulation parameters and experimental conditions.
 If this mapping is perfect, and the simulation can completely represent the experimental system, then we would have a perfect digital twin.
 The functional form of these mapping functions is decided by us, but all functions will have constant coefficients (for example $w_1, w_2$) that are unknown.
-For example here is the mapping function we've used for screening length:
+For example here are the mapping functions we've used for screening length and zeta potential, respectively:
 \begin{equation}
     \kappa^{-1} = w_1 \frac{\beta}{\sqrt{C_{NaCl}}} + w_2
+\end{equation}
+
+\begin{equation}
+    \zeta = w_3C_{NaCl} + w_4
 \end{equation}
 
 What we do with GP-BO is learn these constant coefficients $w_1, w_2$ by finding the maximum of a function $f(w_1, w_2)$.
@@ -718,13 +739,20 @@ This means for every parameter combination we want to test, we have to run a sim
     \caption{Illustration of optimization scheme}
 \end{figure}
 
+The example file for this section is in \verb|example_files/traintest_simexp.py|.
+An important note is that the repository for DNA\_digitwin is constantly being updated, and the example provided was run on a legacy version of the AuNP branch.
+The general method stays largely the same, but be aware that certain syntax and data organization will need to be changed when you actually get around to running a cycle, and you need to refer to the updated GitHub to keep up with the changes.
+
 Luckily for us, Hanson has built a fully automated optimization repository that takes care of launching simulations, comparing S(q), and determining parameter combinations (\url{https://github.com/hansoncjc/DNA_digitwin}).
 All of the important features are spelled out in the GitHub, so I will not reiterate too much, and will instead provide a high level overview of what you, the user needs to prepare to use it.
 First, training requires experimental data, so once you've collected data and various experimental conditions, organize it into a folder and you will use each experimental curve to make a dataset.
 Once this is done, you need to specify which parameters you want to vary, specify the objective, and then run BO.
-You should only need to create 1 master python file \verb|optimization.py| specifying all this, and then 1 sbatch file \verb|run_optimization.sh| that you launch, and the framework will take care of the rest, automatically queuing jobs for your chosen type of analysis.
+You should only need to create 1 master python file specifying all this, and then 1 sbatch file \verb|run_optimization.sh| that you launch, and the framework will take care of the rest, automatically queuing jobs for your chosen type of analysis.
 
-The end result is a set of mapping coefficients that may or may not constitute a digital twin.
+An important note is that all previous optimization runs were run with the MC-DFM method for computing the structure factor.
+This method is used if the samples are polydisperse, in our case, the gold is pretty much monodisperse, and Hanson's saxs-fft allows a much wider q range to be used in the evaluation which could lead to better results.
+Also, the saxs-fft method has been shown to produce S(q) curves comparable to the experimental data, so you should use that method with the current experimental system.
+See a succinct discussion of the most recent results here: \url{https://docs.google.com/presentation/d/1RsUuNeqOAv4o7i84NxMk8yGYZPBOF5hL/edit?slide=id.p1#slide=id.p1}
 
 \clearpage
 \section*{Appendix}
@@ -733,6 +761,7 @@ The end result is a set of mapping coefficients that may or may not constitute a
     \item Larson-Smith, K., \& Pozzo, D. C. (2011). Scalable synthesis of self-assembling nanoparticle clusters based on controlled steric interactions. Soft Matter, 7, 5339.
     \item Wang, X., Zhao, Z., Ou, D., Tu, B., Cui, D., Wei, X., \& Cheng, M. (2016). Size-controlled synthesis of silver nanoparticles from silver mirror reaction in toluene. Micro \& Nano Letters, 11(8), 454-456. https://doi.org/10.1049/mnl.2016.0099
     \item Zámbó, D.; Radnóczi, G. Z.; Deák, Aggregation kinetics and cluster structure of amino-PEG covered gold nanoparticles. A. Langmuir 2015, 31, 2662-2668.
+    \item Bishop, K. J. M.; Wilmer, C. E.; Soh, S.; Grzybowski, B. A. Nanoscale Forces and Their Uses in Self-Assembly. Small 2009, 5 (14), 1600–1630. DOI: 10.1002/smll.200900358.
 \end{enumerate}
 
 \end{document}
