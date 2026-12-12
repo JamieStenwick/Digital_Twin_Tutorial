@@ -28,6 +28,9 @@
 % Tables
 \usepackage{booktabs}
 
+% Appendix numbers
+\usepackage{enumitem}
+
 % Document title
 \title{Digital Twin Tutorial}
 \author{Isabelle Bowman, Anastasia Jarecki, Jamie Stenwick}
@@ -403,7 +406,7 @@ concentrations to study.
 We initially investigated hand made solutions. To do this you can create a concentration series. We designed the experiments so that we would hold
 the AuNP concentration constant. This means that for each solution in the concentration series the volume of AuNP stock solution would be the same.
 For reference our AuNP stock solution had a concentration of 1E-09 M. The remainder of the volume would be a mixture of water and salt. To vary the
-concentration of salt, we would make a NaCl stock solution (NaCl \& water), and then adjust the amount of water added to get the desired concentration.
+concentration of salt, we would make a NaCl stock solution (NaCl\& water) and then adjust the amount of water added to get the desired concentration.
 
 \begin{table}[h!]
 \centering
@@ -479,6 +482,7 @@ below, the active containers occupy the top and upper-middle deck slots alongsid
     \item \textbf{Slot 11:} 300~$\mu$L tip rack (\texttt{opentrons\_96\_tiprack\_300ul})
     \item \textbf{Slot 10:} 20~$\mu$L tip rack (\texttt{opentrons\_96\_tiprack\_20ul})
     \item \textbf{Slot 9:} 12-well reservoir (\texttt{20mlscintillation\_12\_wellplate\_18000ul}), with stock solutions assigned by well: \texttt{A1} (\texttt{wells()[0]}) for AuNP stock solution, \texttt{B1} (\texttt{wells()[1]}) for NaCl stock solution, \texttt{C1} (\texttt{wells()[2]}) for PEG3k stock solution (optional / future depletion experiments), and \texttt{D1} (\texttt{wells()[3]}) for DI water
+\end{itemize}
 
 \subsubsection{Python Protocol Structure}
 
@@ -489,20 +493,20 @@ helper functions for reusable liquid-handling logic, and a \texttt{run()} entry 
 from opentrons import protocol_api
 import numpy as np
 
-metadata = {
-    "protocolName": "AuNP with NaCl",
-    "description": """This protocol is for running an experiment on the
-                    aggregation behavior of AuNP in the presence of
-                    electrostatic screening from NaCl.""",
-    "author": "Jamie Stenwick, Anastasia Jarecki, Isabelle Bowman",
-}
+    metadata = {
+        "protocolName": "AuNP with NaCl",
+        "description": """This protocol is for running an experiment on the
+                        aggregation behavior of AuNP in the presence of
+                        electrostatic screening from NaCl.""",
+        "author": "Jamie Stenwick, Anastasia Jarecki, Isabelle Bowman",
+    }
 
-requirements = {"robotType": "OT-2", "apiLevel": "2.24"}
+    requirements = {"robotType": "OT-2", "apiLevel": "2.24"}
 
-def run(protocol: protocol_api.ProtocolContext):
-    # 1. Define volume arrays (2D NumPy arrays)
-    # 2. Load tip racks, reservoir, destination plate, and pipettes
-    # 3. Dispense components in order (water -> salt -> AuNPs last)
+    def run(protocol: protocol_api.ProtocolContext):
+        # 1. Define volume arrays (2D NumPy arrays)
+        # 2. Load tip racks, reservoir, destination plate, and pipettes
+        # 3. Dispense components in order (water -> salt -> AuNPs last)
 
 \end{verbatim}
 
@@ -513,25 +517,29 @@ Inside \texttt{run()}, you load tip racks and containers by their API load name 
 racks.
 
 \begin{verbatim}
-# Loading Containers into Deck Slots
-tips_300 = protocol.load_labware("opentrons_96_tiprack_300ul", 11)
-tips_20 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
-reservoir = protocol.load_labware("20mlscintillation_12_wellplate_18000ul", 9)
-plate = protocol.load_labware("nest_96_wellplate_200ul_flat", 8)
+    # Loading Containers into Deck Slots
+    tips_300 = protocol.load_labware("opentrons_96_tiprack_300ul", 11)
+    tips_20 = protocol.load_labware("opentrons_96_tiprack_20ul", 10)
+    reservoir = protocol.load_labware(
+        "20mlscintillation_12_wellplate_18000ul", 9
+        )
+    plate = protocol.load_labware("nest_96_wellplate_200ul_flat", 8)
 
-# Loading pipettes
-pipette_300 = protocol.load_instrument(
-    "p300_single_gen2", "right", tip_racks=[tips_300]
-)
-pipette_20 = protocol.load_instrument(
-    "p20_single_gen2", "left", tip_racks=[tips_20]
-)
+    # Loading pipettes
+    pipette_300 = protocol.load_instrument(
+        "p300_single_gen2", "right", tip_racks=[tips_300]
+    )
+    pipette_20 = protocol.load_instrument(
+        "p20_single_gen2", "left", tip_racks=[tips_20]
+    )
 \end{verbatim}
 
+{\sloppy
 \noindent\textbf{Custom labware stipulation (loading \& portability):} Although the script includes a commented-out block to load
-\texttt{20mlscintillation\_12\_wellplate\_18000ul.json} via \texttt{load\_labware\_from\_definition()}, the active protocol loads the reservoir
+\texttt{20mlscintillation\_12\_wellplate\_18000ul.json} via the Python function \texttt{load\_labware\_from\_definition()}, the active protocol loads the reservoir
 directly by name using \texttt{load\_labware("20mlscintillation\_12\_wellplate\_18000ul", 9)}. This works when the labware definition is already
 installed in the Opentrons app/robot's custom labware library, subject to three conditions:
+\par}
 
 \begin{itemize}
     \item \textbf{Environment dependence:} Passing a labware string name directly to \texttt{load\_labware()} assumes that exact custom definition is already saved in the target Opentrons environment; running on a fresh computer, simulation setup, or different OT-2 without it installed will fail to load the labware.
@@ -540,16 +548,86 @@ installed in the Opentrons app/robot's custom labware library, subject to three 
 \end{itemize}
 
 \begin{verbatim}
-from pathlib import Path
-import json
+    from pathlib import Path
+    import json
 
-labware_path = (
-    Path(__file__).resolve().parent / "20mlscintillation_12_wellplate_18000ul.json"
-)
-with labware_path.open("r") as f:
-    labware_def = json.load(f)
+    labware_path = (
+        Path(__file__).resolve().parent / 
+        "20mlscintillation_12_wellplate_18000ul.json"
+    )
+    with labware_path.open("r") as f:
+        labware_def = json.load(f)
 
-reservoir = protocol.load_labware_from_definition(labware_def, location="9")
+    reservoir = protocol.load_labware_from_definition(labware_def, location="9")
+\end{verbatim}
+
+\subsubsection{Designing a Concentration Series \& Liquid Transfers}
+
+Rather than hardcoding every single well volume by hand, you can represent each component's dispense volumes as a 2D NumPy array 
+(\texttt{rows x columns}), where each entry \texttt{[i][j]} specifies how many microliters of that reagent go into well \texttt{(i, j)}. In this
+example, a $3 \times 8$ grid holds a constant AuNP volume ($160~\mu$L) and total well volume ($200~\mu$L), sweeps water linearly from $35~\mu$L
+down to $0~\mu$L across the 8 columns, and calculates the remaining NaCl volume so that $\mathrm{AuNP} + \mathrm{Water} + \mathrm{NaCl} = 200~\mu$L.
+
+\begin{verbatim}
+    # Construct 2D arrays of every component from the spreadsheet
+    AuNP_vols = np.array([np.full(8, 160), np.full(8, 160), np.full(8, 160)])
+    Water_vols = np.array(
+        [np.linspace(35, 0, 8), np.linspace(35, 0, 8), np.linspace(35, 0, 8)]
+    )
+    NaCl_vols = np.full((3, 8), 200) - AuNP_vols - Water_vols
+\end{verbatim}
+
+Because each array matches the plate coordinates \texttt{[i][j]}, you can easily swap in a different target total volume, adjust the number of
+replicates (rows) or salt steps (columns), or add a polymer volume array (such as \texttt{PEG\_vols}) without changing how the transfer loop works.
+
+A helper function such as \texttt{pip\_liquid()} loops through the 2D volume array, skips $0~\mu$L entries, and selects between the \texttt{p20}
+($\leq 30~\mu$L in this script) and \texttt{p300} ($> 30~\mu$L) pipettes so small volumes are handled with higher precision.
+
+\begin{verbatim}
+    def pip_liquid(liquid, source, destination, small_pip, big_pip):
+        small_pip.flow_rate.blow_out = 120
+        big_pip.flow_rate.blow_out = 120
+
+        for i in range(liquid.shape[0]):
+            for j in range(liquid.shape[1]):
+                vol = liquid[i][j]
+                if vol == 0:
+                    continue
+
+                target_well = destination.rows()[i][j]
+
+                if vol <= 30:
+                    if not small_pip.has_tip:
+                        small_pip.pick_up_tip()
+                    small_pip.aspirate(vol, source.bottom(12))
+                    small_pip.dispense(vol, target_well.top())
+                    small_pip.blow_out()
+                else:
+                    if not big_pip.has_tip:
+                        big_pip.pick_up_tip()
+                    big_pip.aspirate(vol, source.bottom(12))
+                    big_pip.dispense(vol, target_well.top())
+                    big_pip.blow_out()
+
+        if small_pip.has_tip:
+            small_pip.drop_tip()
+        if big_pip.has_tip:
+            big_pip.drop_tip()
+\end{verbatim}
+
+Additional changes can be made to the code to account for factors, like pipette volume tolerances or different liquid types (e.g. viscous, aqueous,
+volatile). Finally, call \texttt{pip\_liquid()} in a deliberate sequence, dispensing DI water and NaCl first, and\textbf{AuNPs last}, so that
+aggregation is triggered systematically across the wells.
+
+\begin{verbatim}
+    # First putting all the water in wells
+    pip_liquid(Water_vols, reservoir.wells()[3], plate, pipette_20, pipette_300)
+
+    # Now the NaCl
+    pip_liquid(NaCl_vols, reservoir.wells()[1], plate, pipette_20, pipette_300)
+
+    # Now the Gold
+    pip_liquid(AuNP_vols, reservoir.wells()[0], plate, pipette_20, pipette_300)
 \end{verbatim}
 
 \subsection{Characterization Techniques}
@@ -595,7 +673,7 @@ there is also a slightly steeper slope compared to the AuNP solution.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{SaltConcSAXS.png}
+    \includegraphics[width=0.75\textwidth]{experiment_images/SaltConcSAXS.png}
     \caption{SAXS data comparison for various salt concentrations.}
 \end{figure}
 
@@ -649,11 +727,12 @@ You should only need to create 1 master python file \verb|optimization.py| speci
 The end result is a set of mapping coefficients that may or may not constitute a digital twin.
 
 \clearpage
-\section{\centering Appendix}
+\section*{Appendix}
 
 \begin{enumerate}[label={[\arabic*]}]
-    \item Larson-Smith, K., & Pozzo, D. C. (2011). Scalable synthesis of self-assembling nanoparticle      clusters based on controlled steric interactions. Soft Matter, 7, 5339.
-    \item Wang, X., Zhao, Z., Ou, D., Tu, B., Cui, D., Wei, X., & Cheng, M. (2016). Size-controlled synthesis of silver nanoparticles from silver mirror reaction in toluene. Micro & Nano Letters, 11(8), 454-456. https://doi.org/10.1049/mnl.2016.0099
+    \item Larson-Smith, K., \& Pozzo, D. C. (2011). Scalable synthesis of self-assembling nanoparticle clusters based on controlled steric interactions. Soft Matter, 7, 5339.
+    \item Wang, X., Zhao, Z., Ou, D., Tu, B., Cui, D., Wei, X., \& Cheng, M. (2016). Size-controlled synthesis of silver nanoparticles from silver mirror reaction in toluene. Micro \& Nano Letters, 11(8), 454-456. https://doi.org/10.1049/mnl.2016.0099
     \item Zámbó, D.; Radnóczi, G. Z.; Deák, Aggregation kinetics and cluster structure of amino-PEG covered gold nanoparticles. A. Langmuir 2015, 31, 2662-2668.
+\end{enumerate}
 
 \end{document}
