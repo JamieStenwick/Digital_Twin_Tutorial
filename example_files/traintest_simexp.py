@@ -60,7 +60,7 @@ PARALLEL_CFG = {
     "mem":           "40G",
     "time":          "10:00:00",
     "module_loads":  ["ssmc/miniconda/3.9", "cuda/11.8.0"],
-    "venv_activate": "/gscratch/zeelab/hanson/codes/HOOMD-start/hoomd-venv/bin/activate",
+    "venv_activate": "/your/hoomd/venv",
     "code_root":     CODE_ROOT,
     "mc_dfm_root":   MC_DFM_ROOT,
     "poll_interval": 15.0,
